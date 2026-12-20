@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>EpiCalc 2x2</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 14px;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 13px;
+    }
+    h2 { margin: 0 0 12px 0; font-size: 16px; color: #0f172a; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; padding: 8px; border: 1px solid #cbd5e1; background: #fff;
+      border-radius: 6px; cursor: pointer; font-weight: 600; color: #475569;
+    }
+    .tab-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .panel { display: none; background: #fff; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .panel.active { display: block; }
+    
+    table.grid-2x2 { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    table.grid-2x2 th, table.grid-2x2 td { border: 1px solid #cbd5e1; padding: 6px; text-align: center; }
+    table.grid-2x2 th { background: #f1f5f9; font-size: 12px; }
+    input[type="number"] { width: 65px; padding: 5px; text-align: center; border: 1px solid #94a3b8; border-radius: 4px; }
+    
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 12px; }
+    select, textarea, input[type="file"] {
+      width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px;
+    }
+    textarea { height: 65px; resize: vertical; font-family: monospace; }
+    .row-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    
+    button.primary {
+      width: 100%; padding: 9px; background: #0f172a; color: #fff; border: none;
+      border-radius: 6px; font-weight: 600; cursor: pointer; margin-top: 6px;
+    }
+    button.primary:hover { background: #1e293b; }
+    
+    #results { margin-top: 14px; background: #fff; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; display: none; }
+    .res-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .res-table td { padding: 6px 4px; border-bottom: 1px solid #f1f5f9; }
+    .res-table td:last-child { text-align: right; font-weight: 600; font-family: monospace; font-size: 13px; }
+    .badge-sig { background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+    .badge-nosig { background: #f1f5f9; color: #475569; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+    
+    .expected-box {
+      margin-top: 10px; background: #f8fafc; border: 1px solid #e2e8f0;
+      border-radius: 6px; padding: 8px; font-size: 11.5px;
+    }
+    .expected-title { font-weight: 600; color: #475569; margin-bottom: 6px; }
+    .exp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-family: monospace; }
+    .exp-low { color: #b45309; font-weight: 700; }
+
+    .warning { background: #fef3c7; border-left: 3px solid #f59e0b; padding: 8px; margin-top: 8px; font-size: 11.5px; color: #92400e; }
+    .error { background: #fee2e2; border-left: 3px solid #ef4444; padding: 8px; margin-top: 8px; font-size: 12px; color: #991b1b; }
+    .copy-btn {
+      margin-top: 10px; width: 100%; padding: 7px; background: #e2e8f0; border: none;
+      border-radius: 5px; cursor: pointer; font-weight: 600; color: #334155;
+    }
+  </style>
+</head>
+<body>
+  <h2 data-i18n="appTitle">2×2 Epidemiological Calculator</h2>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-target="panel-summary" data-i18n="tabSummary">Table (a, b, c, d)</button>
+    <button class="tab-btn" data-target="panel-csv" data-i18n="tabCsv">CSV / Google Sheets</button>
+  </div>
+
+  <div id="panel-summary" class="panel active">
+    <table class="grid-2x2">
+      <thead>
+        <tr>
+          <th></th>
+          <th data-i18n="outcomePos">Outcome (+)</th>
+          <th data-i18n="outcomeNeg">Outcome (-)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th data-i18n="exposedPos">Exposed (+)</th>
+          <td><input type="number" id="cell-a" min="0" placeholder="a" /></td>
+          <td><input type="number" id="cell-b" min="0" placeholder="b" /></td>
+        </tr>
+        <tr>
+          <th data-i18n="exposedNeg">Exposed (-)</th>
+          <td><input type="number" id="cell-c" min="0" placeholder="c" /></td>
+          <td><input type="number" id="cell-d" min="0" placeholder="d" /></td>
+        </tr>
+      </tbody>
+    </table>
+    <button id="btn-calc-summary" class="primary" data-i18n="btnCalcSummary">Calculate from Table</button>
+  </div>
+
+  <div id="panel-csv" class="panel">
+    <div class="field">
+      <label data-i18n="labelUploadCsv">1. Upload CSV file</label>
+      <input type="file" id="csv-file" accept=".csv,.tsv,.txt" />
+    </div>
+    <div class="field">
+      <label data-i18n="labelPasteSheets">Or paste cells from Google Sheets (Ctrl+V)</label>
+      <textarea id="paste-area" data-i18n-placeholder="placeholderPaste" placeholder="Paste copied columns with header row here..."></textarea>
+    </div>
+
+    <div id="column-selectors" style="display:none; border-top: 1px solid #e2e8f0; padding-top: 10px; margin-top: 8px;">
+      <div class="row-2col field">
+        <div>
+          <label data-i18n="labelColExposure">Exposure Column</label>
+          <select id="col-exposure"></select>
+        </div>
+        <div>
+          <label data-i18n="labelValExposure">"Exposed (+)" Value</label>
+          <select id="val-exposure"></select>
+        </div>
+      </div>
+
+      <div class="row-2col field">
+        <div>
+          <label data-i18n="labelColOutcome">Outcome Column</label>
+          <select id="col-outcome"></select>
+        </div>
+        <div>
+          <label data-i18n="labelValOutcome">"Outcome (+)" Value</label>
+          <select id="val-outcome"></select>
+        </div>
+      </div>
+
+      <button id="btn-calc-csv" class="primary" data-i18n="btnCalcCsv">Group and Calculate</button>
+    </div>
+  </div>
+
+  <div id="error-box" class="error" style="display:none;"></div>
+
+  <div id="results">
+    <div style="font-size: 12px; color: #64748b;" id="res-counts"></div>
+    <table class="res-table">
+      <tr>
+        <td data-i18n="resRr">Relative Risk (RR)</td>
+        <td id="res-rr">-</td>
+      </tr>
+      <tr>
+        <td data-i18n="resRrCi">95% CI (RR)</td>
+        <td id="res-rr-ci">-</td>
+      </tr>
+      <tr>
+        <td data-i18n="resOr">Odds Ratio (OR)</td>
+        <td id="res-or">-</td>
+      </tr>
+      <tr>
+        <td data-i18n="resOrCi">95% CI (OR)</td>
+        <td id="res-or-ci">-</td>
+      </tr>
+      <tr>
+        <td data-i18n="resChi2">Pearson Chi² (1 df)</td>
+        <td id="res-chi2">-</td>
+      </tr>
+      <tr>
+        <td data-i18n="resPval">p-value (Pearson)</td>
+        <td id="res-pval">-</td>
+      </tr>
+      <tr>
+        <td data-i18n="resYates">Yates Chi² (p-value)</td>
+        <td id="res-yates">-</td>
+      </tr>
+      <tr>
+        <td data-i18n="resFisher">Fisher's Exact Test</td>
+        <td id="res-fisher">-</td>
+      </tr>
+    </table>
+
+    <div class="expected-box">
+      <div class="expected-title" data-i18n="expectedTitle">Expected frequencies under H₀:</div>
+      <div class="exp-grid" id="res-expected"></div>
+    </div>
+
+    <div id="warnings-box"></div>
+    <button id="btn-copy" class="copy-btn" data-i18n="btnCopy">Copy summary to clipboard</button>
+  </div>
+
+  <script src="stats.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
