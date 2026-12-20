@@ -15,8 +15,8 @@
     h2 { margin: 0 0 12px 0; font-size: 16px; color: #0f172a; }
     .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
     .tab-btn {
-      flex: 1; padding: 8px; border: 1px solid #cbd5e1; background: #fff;
-      border-radius: 6px; cursor: pointer; font-weight: 600; color: #475569;
+      flex: 1; padding: 8px 6px; border: 1px solid #cbd5e1; background: #fff;
+      border-radius: 6px; cursor: pointer; font-weight: 600; color: #475569; font-size: 12px;
     }
     .tab-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
     .panel { display: none; background: #fff; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
@@ -33,6 +33,7 @@
       width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px;
     }
     textarea { height: 65px; resize: vertical; font-family: monospace; }
+    #case-json-input { height: 90px; font-size: 11.5px; }
     .row-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     
     button.primary {
@@ -40,6 +41,53 @@
       border-radius: 6px; font-weight: 600; cursor: pointer; margin-top: 6px;
     }
     button.primary:hover { background: #1e293b; }
+
+    button.secondary {
+      width: 100%; padding: 8px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+      border-radius: 6px; font-weight: 600; cursor: pointer; margin-top: 6px;
+    }
+    button.secondary:hover { background: #dbeafe; }
+
+    .section-divider {
+      border-top: 1px solid #e2e8f0;
+      margin-top: 12px;
+      padding-top: 10px;
+    }
+
+    .example-preview {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 9px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .meta-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 700;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .preview-desc {
+      color: #334155;
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+    .preview-table {
+      font-family: monospace;
+      font-size: 11.5px;
+      color: #475569;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 5px 7px;
+    }
     
     #results { margin-top: 14px; background: #fff; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; display: none; }
     .res-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
@@ -56,12 +104,61 @@
     .exp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-family: monospace; }
     .exp-low { color: #b45309; font-weight: 700; }
 
+    .interpretation-box {
+      margin-top: 10px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #0f172a;
+    }
+    .interp-title {
+      font-weight: 700;
+      color: #0369a1;
+      margin-bottom: 4px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .interp-header {
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .interp-summary {
+      color: #334155;
+      margin-bottom: 8px;
+    }
+    .interp-item {
+      background: #fff;
+      border: 1px solid #e0f2fe;
+      border-radius: 5px;
+      padding: 7px 8px;
+      margin-bottom: 6px;
+    }
+    .interp-item-label {
+      font-weight: 700;
+      color: #0c4a6e;
+      font-size: 11.5px;
+      margin-bottom: 2px;
+    }
+    .interp-caveats {
+      font-size: 11.5px;
+      color: #475569;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #bae6fd;
+    }
+
     .warning { background: #fef3c7; border-left: 3px solid #f59e0b; padding: 8px; margin-top: 8px; font-size: 11.5px; color: #92400e; }
     .error { background: #fee2e2; border-left: 3px solid #ef4444; padding: 8px; margin-top: 8px; font-size: 12px; color: #991b1b; }
     .copy-btn {
-      margin-top: 10px; width: 100%; padding: 7px; background: #e2e8f0; border: none;
+      margin-top: 8px; width: 100%; padding: 7px; background: #e2e8f0; border: none;
       border-radius: 5px; cursor: pointer; font-weight: 600; color: #334155;
     }
+    .copy-btn:hover { background: #cbd5e1; }
 
     .footer {
       margin-top: 14px;
@@ -86,6 +183,7 @@
   <div class="tabs">
     <button class="tab-btn active" data-target="panel-summary" data-i18n="tabSummary">Table (a, b, c, d)</button>
     <button class="tab-btn" data-target="panel-csv" data-i18n="tabCsv">CSV / Google Sheets</button>
+    <button class="tab-btn" data-target="panel-cases" data-i18n="tabCases">Examples &amp; JSON</button>
   </div>
 
   <div id="panel-summary" class="panel active">
@@ -150,6 +248,38 @@
     </div>
   </div>
 
+  <div id="panel-cases" class="panel">
+    <div class="field">
+      <label for="example-select" data-i18n="labelSelectExample">1. Choose a built-in example case</label>
+      <select id="example-select"></select>
+    </div>
+
+    <div id="example-preview" class="example-preview">
+      <span id="example-meta-badge" class="meta-badge"></span>
+      <div id="example-preview-desc" class="preview-desc"></div>
+      <div id="example-preview-table" class="preview-table"></div>
+    </div>
+
+    <button id="btn-load-example" class="primary" data-i18n="btnLoadExample">Load Example &amp; Interpret</button>
+
+    <div class="section-divider">
+      <div class="field">
+        <label data-i18n="labelJsonTemplateSection">2. Import / Export Case Template (JSON)</label>
+        <button id="btn-export-json-panel" class="secondary" data-i18n="btnExportJson">Export Case as JSON</button>
+      </div>
+      <div class="field">
+        <label for="case-json-file" data-i18n="labelUploadJson">Upload case JSON file</label>
+        <input type="file" id="case-json-file" accept=".json,application/json" />
+      </div>
+      <div class="field">
+        <label for="case-json-input" data-i18n="labelPasteJson">Or paste / inspect case JSON (epicalc.case.v1)</label>
+        <textarea id="case-json-input" data-i18n-placeholder="placeholderJsonImport" placeholder="Paste a valid epicalc.case.v1 JSON case here..."></textarea>
+      </div>
+      <button id="btn-import-json" class="primary" data-i18n="btnImportJson">Import JSON Case</button>
+      <div id="case-import-error" class="error" style="display:none;"></div>
+    </div>
+  </div>
+
   <div id="error-box" class="error" style="display:none;"></div>
 
   <div id="results">
@@ -195,7 +325,29 @@
     </div>
 
     <div id="warnings-box"></div>
+
+    <div id="interpretation-box" class="interpretation-box">
+      <div class="interp-title" data-i18n="interpTitle">Result Interpretation</div>
+      <div id="interp-case-header" class="interp-header"></div>
+      <div id="interp-summary" class="interp-summary"></div>
+      <div class="interp-item">
+        <div class="interp-item-label" data-i18n="interpRrLabel">Relative Risk (RR)</div>
+        <div id="interp-rr"></div>
+      </div>
+      <div class="interp-item">
+        <div class="interp-item-label" data-i18n="interpOrLabel">Odds Ratio (OR)</div>
+        <div id="interp-or"></div>
+      </div>
+      <div class="interp-item">
+        <div class="interp-item-label" data-i18n="interpSigLabel">Statistical Significance</div>
+        <div id="interp-significance"></div>
+      </div>
+      <div id="interp-caveats" class="interp-caveats"></div>
+    </div>
+
     <button id="btn-copy" class="copy-btn" data-i18n="btnCopy">Copy summary to clipboard</button>
+    <button id="btn-export-json" class="copy-btn" data-i18n="btnExportJson">Export Case as JSON</button>
+    <div id="export-error-msg" class="error" style="display:none;"></div>
   </div>
 
   <footer class="footer">
@@ -204,6 +356,7 @@
   </footer>
 
   <script src="stats.js"></script>
+  <script src="cases.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

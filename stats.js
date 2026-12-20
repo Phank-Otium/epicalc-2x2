@@ -1,3 +1,16 @@
+function getStatsMessage(key, fallback) {
+  if (
+    typeof chrome !== "undefined" &&
+    chrome &&
+    chrome.i18n &&
+    typeof chrome.i18n.getMessage === "function"
+  ) {
+    const msg = chrome.i18n.getMessage(key);
+    if (msg) return msg;
+  }
+  return fallback;
+}
+
 // Función error complementaria (erfc) - Aproximación de Abramowitz y Stegun
 function erfc(x) {
   const z = Math.abs(x);
@@ -84,9 +97,18 @@ function fisherExactTwoSided(rawA, rawB, rawC, rawD) {
 }
 
 function calculateEpiStats(rawA, rawB, rawC, rawD) {
+  if (![rawA, rawB, rawC, rawD].every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0)) {
+    throw new Error(
+      getStatsMessage(
+        "errInvalidCells",
+        "Fill in all 4 cells (a, b, c, d) with numbers greater than or equal to 0."
+      )
+    );
+  }
+
   const total = rawA + rawB + rawC + rawD;
   if (total === 0 || rawA + rawB === 0 || rawC + rawD === 0 || rawA + rawC === 0 || rawB + rawD === 0) {
-    throw new Error(chrome.i18n.getMessage("errMarginalZero"));
+    throw new Error(getStatsMessage("errMarginalZero", "No marginal row or column can sum to zero."));
   }
 
   const warnings = [];
@@ -98,7 +120,12 @@ function calculateEpiStats(rawA, rawB, rawC, rawD) {
     b += 0.5;
     c += 0.5;
     d += 0.5;
-    warnings.push(chrome.i18n.getMessage("warnHaldane"));
+    warnings.push(
+      getStatsMessage(
+        "warnHaldane",
+        "Haldane-Anscombe correction (+0.5 per cell) applied due to at least one zero cell."
+      )
+    );
   }
 
   const row1 = rawA + rawB;
@@ -115,7 +142,12 @@ function calculateEpiStats(rawA, rawB, rawC, rawD) {
 
   const hasLowExpected = Object.values(expected).some((e) => e < 5);
   if (hasLowExpected) {
-    warnings.push(chrome.i18n.getMessage("warnLowExpected"));
+    warnings.push(
+      getStatsMessage(
+        "warnLowExpected",
+        "At least one expected frequency is < 5. Prioritize Fisher's Exact Test to assess significance."
+      )
+    );
   }
 
   const riskExposed = a / (a + b);
@@ -151,5 +183,17 @@ function calculateEpiStats(rawA, rawB, rawC, rawD) {
     chi2Yates: { value: chi2Yates, p: pYates },
     fisher: { p: pFisher },
     warnings,
+  };
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    getStatsMessage,
+    erfc,
+    chiSquarePValue,
+    logFactorial,
+    hypergeometricProb,
+    fisherExactTwoSided,
+    calculateEpiStats,
   };
 }
