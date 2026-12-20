@@ -37,5 +37,6 @@
   "errInvalidCells": { "message": "Completa las 4 celdas (a, b, c, d) con números mayores o iguales a 0." },
   "errSameCols": { "message": "La columna de Exposición y la de Evento deben ser diferentes." },
   "warnHaldane": { "message": "Se aplicó corrección de Haldane-Anscombe (+0.5 por celda) debido a al menos una celda con valor 0." },
-  "warnLowExpected": { "message": "Al menos una frecuencia esperada es < 5. Prioriza el Test Exacto de Fisher para evaluar significancia." }
+  "warnLowExpected": { "message": "Al menos una frecuencia esperada es < 5. Prioriza el Test Exacto de Fisher para evaluar significancia." },
+  "footerSource": { "message": "Código fuente (GitHub)" }
 }
