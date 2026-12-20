@@ -1,0 +1,11 @@
+# Paquetes compilados / Chrome Web Store
+*.zip
+
+# Archivos del sistema macOS
+.DS_Store
+__MACOSX/
+._*
+
+# Configuración local de editores
+.vscode/
+.idea/
