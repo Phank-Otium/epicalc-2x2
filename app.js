@@ -1,6 +1,9 @@
 (function (root) {
   "use strict";
 
+  // Versión 1.2.2: Se agrega el flag en el código para activar o desactivar el menú de ejemplos exportables a JSON (inactivo por defecto)
+  const ENABLE_CASES_JSON_FEATURE = false;
+
   function resolveCalculateStats() {
     if (typeof root.calculateEpiStats === "function") {
       return root.calculateEpiStats;
@@ -80,6 +83,7 @@
       lastCalculation: null,
       parsedRows: [],
       headers: [],
+      casesFeatureEnabled: ENABLE_CASES_JSON_FEATURE,
     };
   }
 
@@ -452,11 +456,19 @@
       });
     }
 
-    const casesApi = resolveCasesApi();
-    const resolvedInterp =
-      interp ||
-      casesApi.interpretCaseResults(caseData || null, res, getUiLocale());
-    renderInterpretation(doc, resolvedInterp);
+    // Solo mostrar e interpretar resultados en pantalla si el flag de casos/JSON está activo
+    if (appState.casesFeatureEnabled) {
+      const interpBox = getEl(doc, "interpretation-box");
+      if (interpBox) interpBox.style.display = "";
+      const casesApi = resolveCasesApi();
+      const resolvedInterp =
+        interp ||
+        casesApi.interpretCaseResults(caseData || null, res, getUiLocale());
+      renderInterpretation(doc, resolvedInterp);
+    } else {
+      const interpBox = getEl(doc, "interpretation-box");
+      if (interpBox) interpBox.style.display = "none";
+    }
   }
 
   function renderExamplePreview(doc, example) {
@@ -678,16 +690,61 @@
     return jsonText;
   }
 
-  function initApp(doc) {
+  // Aplica la visibilidad y disponibilidad del menú de ejemplos exportables a JSON según el flag
+  function applyCasesFeatureFlag(doc, enabled) {
+    if (typeof doc.querySelectorAll === "function") {
+      doc.querySelectorAll(".tab-btn").forEach((btn) => {
+        if (btn.dataset && btn.dataset.target === "panel-cases") {
+          btn.style.display = enabled ? "" : "none";
+          if (!enabled && btn.classList) {
+            btn.classList.remove("active");
+          }
+        }
+      });
+    }
+
+    const panelCases = getEl(doc, "panel-cases");
+    if (panelCases) {
+      panelCases.style.display = enabled ? "" : "none";
+      if (!enabled && panelCases.classList) {
+        panelCases.classList.remove("active");
+      }
+    }
+
+    const interpBox = getEl(doc, "interpretation-box");
+    if (interpBox) {
+      interpBox.style.display = enabled ? "" : "none";
+    }
+
+    const btnExportJson = getEl(doc, "btn-export-json");
+    if (btnExportJson) {
+      btnExportJson.style.display = enabled ? "" : "none";
+    }
+
+    if (!enabled) {
+      hideExportError(doc);
+    }
+  }
+
+  function initApp(doc, options) {
     const targetDoc = doc || root.document;
     if (!targetDoc) return appState;
     if (initializedDocs.has(targetDoc)) return appState;
     initializedDocs.add(targetDoc);
 
+    const casesFeatureEnabled =
+      options && typeof options.enableCasesFeature === "boolean"
+        ? options.enableCasesFeature
+        : ENABLE_CASES_JSON_FEATURE;
+
     appState = createInitialState();
+    appState.casesFeatureEnabled = casesFeatureEnabled;
 
     applyTranslations(targetDoc);
-    populateExampleSelect(targetDoc);
+    applyCasesFeatureFlag(targetDoc, casesFeatureEnabled);
+    if (casesFeatureEnabled) {
+      populateExampleSelect(targetDoc);
+    }
 
     if (typeof targetDoc.querySelectorAll === "function") {
       targetDoc.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -856,114 +913,116 @@
       });
     }
 
-    const exampleSelect = getEl(targetDoc, "example-select");
-    if (exampleSelect) {
-      exampleSelect.addEventListener("change", () => {
-        const selected = findSelectedExample(targetDoc);
-        renderExamplePreview(targetDoc, selected);
-      });
-    }
+    if (casesFeatureEnabled) {
+      const exampleSelect = getEl(targetDoc, "example-select");
+      if (exampleSelect) {
+        exampleSelect.addEventListener("change", () => {
+          const selected = findSelectedExample(targetDoc);
+          renderExamplePreview(targetDoc, selected);
+        });
+      }
 
-    const btnLoadExample = getEl(targetDoc, "btn-load-example");
-    if (btnLoadExample) {
-      btnLoadExample.addEventListener("click", () => {
-        const selected = findSelectedExample(targetDoc);
-        if (selected) {
-          loadCaseIntoApp(targetDoc, selected, "case");
-        }
-      });
-    }
+      const btnLoadExample = getEl(targetDoc, "btn-load-example");
+      if (btnLoadExample) {
+        btnLoadExample.addEventListener("click", () => {
+          const selected = findSelectedExample(targetDoc);
+          if (selected) {
+            loadCaseIntoApp(targetDoc, selected, "case");
+          }
+        });
+      }
 
-    const caseJsonFile = getEl(targetDoc, "case-json-file");
-    if (caseJsonFile) {
-      caseJsonFile.addEventListener("change", (e) => {
-        const file = e && e.target && e.target.files && e.target.files[0];
-        if (!file) return;
+      const caseJsonFile = getEl(targetDoc, "case-json-file");
+      if (caseJsonFile) {
+        caseJsonFile.addEventListener("change", (e) => {
+          const file = e && e.target && e.target.files && e.target.files[0];
+          if (!file) return;
 
-        const casesApi = resolveCasesApi();
-        if (
-          typeof file.size === "number" &&
-          file.size > casesApi.MAX_JSON_BYTES
-        ) {
-          showCaseImportError(
-            targetDoc,
-            t(
-              "errJsonTooLarge",
-              "JSON file or text exceeds the 512,000-character safety limit."
-            )
-          );
-          caseJsonFile.value = "";
-          return;
-        }
+          const casesApi = resolveCasesApi();
+          if (
+            typeof file.size === "number" &&
+            file.size > casesApi.MAX_JSON_BYTES
+          ) {
+            showCaseImportError(
+              targetDoc,
+              t(
+                "errJsonTooLarge",
+                "JSON file or text exceeds the 512,000-character safety limit."
+              )
+            );
+            caseJsonFile.value = "";
+            return;
+          }
 
-        const ReaderCtor =
-          typeof FileReader !== "undefined" ? FileReader : root.FileReader;
-        if (typeof ReaderCtor !== "function") {
-          caseJsonFile.value = "";
-          return;
-        }
+          const ReaderCtor =
+            typeof FileReader !== "undefined" ? FileReader : root.FileReader;
+          if (typeof ReaderCtor !== "function") {
+            caseJsonFile.value = "";
+            return;
+          }
 
-        const reader = new ReaderCtor();
-        reader.onerror = () => {
-          showCaseImportError(
-            targetDoc,
-            t("errFileRead", "Could not read the selected JSON file.")
-          );
-          caseJsonFile.value = "";
-        };
-        reader.onload = (ev) => {
-          const rawText = ev && ev.target ? ev.target.result : "";
+          const reader = new ReaderCtor();
+          reader.onerror = () => {
+            showCaseImportError(
+              targetDoc,
+              t("errFileRead", "Could not read the selected JSON file.")
+            );
+            caseJsonFile.value = "";
+          };
+          reader.onload = (ev) => {
+            const rawText = ev && ev.target ? ev.target.result : "";
+            const imported = casesApi.tryImportCaseJson(rawText);
+            if (!imported.ok) {
+              showCaseImportError(
+                targetDoc,
+                t(imported.error.messageKey, imported.error.message)
+              );
+              caseJsonFile.value = "";
+              return;
+            }
+            const jsonInput = getEl(targetDoc, "case-json-input");
+            if (jsonInput) {
+              jsonInput.value = rawText;
+            }
+            hideFeedback(targetDoc);
+            loadCaseIntoApp(targetDoc, imported.caseData, "case");
+            caseJsonFile.value = "";
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      const btnImportJson = getEl(targetDoc, "btn-import-json");
+      if (btnImportJson) {
+        btnImportJson.addEventListener("click", () => {
+          const casesApi = resolveCasesApi();
+          const jsonInput = getEl(targetDoc, "case-json-input");
+          const rawText = jsonInput ? jsonInput.value : "";
           const imported = casesApi.tryImportCaseJson(rawText);
           if (!imported.ok) {
             showCaseImportError(
               targetDoc,
               t(imported.error.messageKey, imported.error.message)
             );
-            caseJsonFile.value = "";
             return;
           }
-          const jsonInput = getEl(targetDoc, "case-json-input");
-          if (jsonInput) {
-            jsonInput.value = rawText;
-          }
-          hideFeedback(targetDoc);
           loadCaseIntoApp(targetDoc, imported.caseData, "case");
-          caseJsonFile.value = "";
-        };
-        reader.readAsText(file);
-      });
-    }
+        });
+      }
 
-    const btnImportJson = getEl(targetDoc, "btn-import-json");
-    if (btnImportJson) {
-      btnImportJson.addEventListener("click", () => {
-        const casesApi = resolveCasesApi();
-        const jsonInput = getEl(targetDoc, "case-json-input");
-        const rawText = jsonInput ? jsonInput.value : "";
-        const imported = casesApi.tryImportCaseJson(rawText);
-        if (!imported.ok) {
-          showCaseImportError(
-            targetDoc,
-            t(imported.error.messageKey, imported.error.message)
-          );
-          return;
-        }
-        loadCaseIntoApp(targetDoc, imported.caseData, "case");
-      });
-    }
+      const btnExportJson = getEl(targetDoc, "btn-export-json");
+      if (btnExportJson) {
+        btnExportJson.addEventListener("click", () => {
+          handleExportJson(targetDoc, "export-error-msg", btnExportJson);
+        });
+      }
 
-    const btnExportJson = getEl(targetDoc, "btn-export-json");
-    if (btnExportJson) {
-      btnExportJson.addEventListener("click", () => {
-        handleExportJson(targetDoc, "export-error-msg", btnExportJson);
-      });
-    }
-
-    const btnExportJsonPanel = getEl(targetDoc, "btn-export-json-panel");
-    if (btnExportJsonPanel) {
-      btnExportJsonPanel.addEventListener("click", () => {
-        handleExportJson(targetDoc, "case-import-error", btnExportJsonPanel);
-      });
+      const btnExportJsonPanel = getEl(targetDoc, "btn-export-json-panel");
+      if (btnExportJsonPanel) {
+        btnExportJsonPanel.addEventListener("click", () => {
+          handleExportJson(targetDoc, "case-import-error", btnExportJsonPanel);
+        });
+      }
     }
 
     const btnCopy = getEl(targetDoc, "btn-copy");
@@ -1011,6 +1070,7 @@
   }
 
   const api = {
+    ENABLE_CASES_JSON_FEATURE,
     initApp,
     applyTranslations,
     parseTabularText,

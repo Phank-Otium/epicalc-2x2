@@ -439,7 +439,7 @@
     test("preserves Tab 1 (panel-summary) calculation, copy button, and invalid input handling", function () {
       withMockEnv("en", (env) => {
         const doc = createMockDocument();
-        appMod.initApp(doc);
+        appMod.initApp(doc, { enableCasesFeature: true });
 
         assert.strictEqual(doc.getElementById("app-version").textContent, `v${manifestJson.version}`);
         assert.strictEqual(doc.getElementById("paste-area").placeholder, enMessages.placeholderPaste.message);
@@ -514,7 +514,7 @@
     test("supports Spanish translations via applyTranslations and Tab 3 examples", function () {
       withMockEnv("es", () => {
         const doc = createMockDocument();
-        appMod.initApp(doc);
+        appMod.initApp(doc, { enableCasesFeature: true });
 
         assert.strictEqual(doc.documentElement.lang, "es-419");
         assert.strictEqual(doc.getElementById("tab-btn-cases").textContent, esMessages.tabCases.message);
@@ -541,7 +541,7 @@
     test("Tab 3 example loading covers cohort, case-control, RCT protective, and Fisher small-sample", function () {
       withMockEnv("en", () => {
         const doc = createMockDocument();
-        appMod.initApp(doc);
+        appMod.initApp(doc, { enableCasesFeature: true });
 
         doc.getElementById("tab-btn-cases").click();
         assert.ok(doc.getElementById("panel-cases").classList.contains("active"));
@@ -580,7 +580,7 @@
     test("JSON export and import round-trip through UI preserves case, table, and interpretation", function () {
       withMockEnv("en", (env) => {
         const doc1 = createMockDocument();
-        appMod.initApp(doc1);
+        appMod.initApp(doc1, { enableCasesFeature: true });
 
         doc1.getElementById("tab-btn-cases").click();
         const select = doc1.getElementById("example-select");
@@ -601,7 +601,7 @@
 
         // Importar en un documento/sesión nuevo
         const doc2 = createMockDocument();
-        appMod.initApp(doc2);
+        appMod.initApp(doc2, { enableCasesFeature: true });
         doc2.getElementById("tab-btn-cases").click();
         doc2.getElementById("case-json-input").value = exportedJson;
         doc2.getElementById("btn-import-json").click();
@@ -622,7 +622,7 @@
     test("failed JSON import (textarea and file upload including oversized pre-read check) isolates state", function () {
       withMockEnv("en", (env) => {
         const doc = createMockDocument();
-        appMod.initApp(doc);
+        appMod.initApp(doc, { enableCasesFeature: true });
 
         doc.getElementById("tab-btn-cases").click();
         doc.getElementById("btn-load-example").click();
@@ -725,7 +725,7 @@
     test("tracks inputsDirty on cell edits and emits non-destructive export errors", function () {
       withMockEnv("en", () => {
         const doc = createMockDocument();
-        appMod.initApp(doc);
+        appMod.initApp(doc, { enableCasesFeature: true });
 
         // Sin tabla ni cálculo -> errNoCaseToExport en el panel
         doc.getElementById("btn-export-json-panel").click();
@@ -787,7 +787,7 @@
     test("escapes XSS payloads via textContent (never innerHTML) and guards double init", function () {
       withMockEnv("en", () => {
         const doc = createMockDocument();
-        appMod.initApp(doc);
+        appMod.initApp(doc, { enableCasesFeature: true });
         // Una segunda llamada a initApp sobre el mismo doc no debe hacer nada
         const stateRef = appMod.getAppState();
         assert.strictEqual(appMod.initApp(doc), stateRef);
@@ -826,6 +826,33 @@
         assert.ok(doc.getElementById("interp-summary").textContent.includes("<script>evil()</script>"));
         assert.strictEqual(doc.getElementById("interp-case-header").children.length, 0);
         assert.strictEqual(doc.getElementById("interp-summary").children.length, 0);
+      });
+    });
+
+    test("keeps Cases/JSON menu inactive by default via ENABLE_CASES_JSON_FEATURE = false", function () {
+      withMockEnv("es", () => {
+        assert.strictEqual(appMod.ENABLE_CASES_JSON_FEATURE, false);
+
+        const doc = createMockDocument();
+        appMod.initApp(doc);
+
+        // Verificar que la pestaña, el panel, la caja de interpretación y el botón de exportar queden ocultos
+        assert.strictEqual(appMod.getAppState().casesFeatureEnabled, false);
+        assert.strictEqual(doc.getElementById("tab-btn-cases").style.display, "none");
+        assert.strictEqual(doc.getElementById("panel-cases").style.display, "none");
+        assert.strictEqual(doc.getElementById("interpretation-box").style.display, "none");
+        assert.strictEqual(doc.getElementById("btn-export-json").style.display, "none");
+
+        // Verificar que el cálculo manual siga funcionando con el flag inactivo
+        doc.getElementById("cell-a").value = "84";
+        doc.getElementById("cell-b").value = "916";
+        doc.getElementById("cell-c").value = "36";
+        doc.getElementById("cell-d").value = "964";
+        doc.getElementById("btn-calc-summary").click();
+
+        assert.strictEqual(doc.getElementById("results").style.display, "block");
+        assert.strictEqual(doc.getElementById("res-rr").textContent, "2.333");
+        assert.strictEqual(doc.getElementById("interpretation-box").style.display, "none");
       });
     });
   });

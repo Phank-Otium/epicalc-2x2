@@ -64,7 +64,7 @@
 
 ### Empaquetado para Chrome Web Store
 ```bash
-zip -r ../epicalc-v1.2.1.zip manifest.json background.js sidepanel.html stats.js cases.js app.js icons _locales -x "*.DS_Store"
+zip -r ../epicalc-v1.2.2.zip manifest.json background.js sidepanel.html stats.js cases.js app.js icons _locales -x "*.DS_Store"
 ```
 
 ### Verificación y pruebas
@@ -138,7 +138,7 @@ Todos los cálculos se ejecutan localmente en la memoria del navegador. No recop
 
 ### Packaging for the Chrome Web Store
 ```bash
-zip -r ../epicalc-v1.2.1.zip manifest.json background.js sidepanel.html stats.js cases.js app.js icons _locales -x "*.DS_Store"
+zip -r ../epicalc-v1.2.2.zip manifest.json background.js sidepanel.html stats.js cases.js app.js icons _locales -x "*.DS_Store"
 ```
 
 ### Verification & Tests
