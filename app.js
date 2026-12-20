@@ -11,6 +11,10 @@ function applyTranslations() {
     const msg = chrome.i18n.getMessage(el.dataset.i18nPlaceholder);
     if (msg) el.placeholder = msg;
   });
+  const versionEl = document.getElementById("app-version");
+  if (versionEl) {
+    versionEl.textContent = `v${chrome.runtime.getManifest().version}`;
+  }
 }
 
 document.addEventListener("DOMContentLoaded", applyTranslations);
